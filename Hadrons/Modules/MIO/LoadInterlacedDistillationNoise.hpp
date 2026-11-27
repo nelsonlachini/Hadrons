@@ -32,6 +32,10 @@
 #include <Hadrons/ModuleFactory.hpp>
 #include <Hadrons/DilutedNoise.hpp>
 
+#include <complex>
+#include <iostream>
+#include <sstream>
+
 BEGIN_HADRONS_NAMESPACE
 
 /******************************************************************************
@@ -135,6 +139,23 @@ void TLoadInterlacedDistillationNoise<FImpl>::execute(void)
     auto &noise = envGetDerived(DistillationNoise<FImpl>,
                                 InterlacedDistillationNoise<FImpl>, getName());
     noise.load(par().fileName, "InterlacedDistillation", vm().getTrajectory());
+    // Write directly to stderr: Hadrons LOG may suppress non-boss ranks.
+    // This deliberately diagnoses the loaded values without modifying them.
+    const auto &hits = noise.getNoise();
+    double firstHitNorm2 = 0.0;
+    if (!hits.empty())
+    {
+        for (const auto &value : hits.front())
+        {
+            firstHitNorm2 += std::norm(value);
+        }
+    }
+    std::ostringstream report;
+    report << "Noise rank check: rank=" << noise.getGrid()->ThisRank()
+           << " hits=" << hits.size()
+           << " first_hit_size=" << (hits.empty() ? 0 : hits.front().size())
+           << " first_hit_norm2=" << firstHitNorm2 << "\n";
+    std::cerr << report.str() << std::flush;
     noise.dumpDilutionMap();
     auto hash = noise.generateHash();
     LOG(Message) << "Noise hit hashes : " << std::endl;
