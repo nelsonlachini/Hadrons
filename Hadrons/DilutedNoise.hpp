@@ -834,27 +834,24 @@ template <typename FImpl>
 void DistillationNoise<FImpl>::load(const std::string filestem, const std::string distilname)
 {
 #ifdef HAVE_HDF5
-    if(this->grid_->IsBoss())
-    {
-        Hdf5Reader reader(filestem);
-        push(reader, distilname);
-        auto &group = reader.getGroup();
+    Hdf5Reader reader(filestem);
+    push(reader, distilname);
+    auto &group = reader.getGroup();
 
-        //noise
-        std::vector<hsize_t>    memdim = {1, static_cast<hsize_t>(noiseSize_)},
-                                    offset={0,0}, count={1,static_cast<hsize_t>(noiseSize_)}, stride={1,1}, block={1,1};
-        H5NS::DataSet dataset =  group.openDataSet("NoiseHits");
-        H5NS::DataSpace dataspace = dataset.getSpace(),
-                            memspace(memdim.size(), memdim.data());
-        std::vector<hsize_t> fdim(2); 
-        dataspace.getSimpleExtentDims(fdim.data());
-        resize(static_cast<int>(fdim[0]));                            //resize noise_ to in file dimension
-        for(unsigned int i=0 ; i<noise_.size() ; i++)
-        {
-            offset.front() = static_cast<hsize_t>(i);
-            dataspace.selectHyperslab(H5S_SELECT_SET, count.data(), offset.data(), stride.data(), block.data());
-            dataset.read(&noise_[i].front(), Hdf5Type<Type>::type(), memspace, dataspace);
-        }
+    //noise
+    std::vector<hsize_t>    memdim = {1, static_cast<hsize_t>(noiseSize_)},
+                                offset={0,0}, count={1,static_cast<hsize_t>(noiseSize_)}, stride={1,1}, block={1,1};
+    H5NS::DataSet dataset =  group.openDataSet("NoiseHits");
+    H5NS::DataSpace dataspace = dataset.getSpace(),
+                        memspace(memdim.size(), memdim.data());
+    std::vector<hsize_t> fdim(2); 
+    dataspace.getSimpleExtentDims(fdim.data());
+    resize(static_cast<int>(fdim[0]));                            //resize noise_ to in file dimension
+    for(unsigned int i=0 ; i<noise_.size() ; i++)
+    {
+        offset.front() = static_cast<hsize_t>(i);
+        dataspace.selectHyperslab(H5S_SELECT_SET, count.data(), offset.data(), stride.data(), block.data());
+        dataset.read(&noise_[i].front(), Hdf5Type<Type>::type(), memspace, dataspace);
     }
 #else
     HADRONS_ERROR(Implementation, "distillation I/O needs HDF5 library");
